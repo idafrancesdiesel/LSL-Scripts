@@ -1,0 +1,74 @@
+================================================================
+HAT FITTER v2 - CREATOR SETUP GUIDE
+================================================================
+
+Thank you for using Hat Fitter v2 in your creations! This script 
+works with both single-prim objects and complex multi-prim 
+linksets. Please follow these steps carefully before packing 
+your product for sale.
+
+
+----------------------------------------------------------------
+STEP 1: PREPARE YOUR OBJECT FIRST
+----------------------------------------------------------------
+Before inserting the script, make sure your hat or attachment is:
+1. Linked properly (with the main base/crown as the Root Prim).
+2. Positioned and rotated properly on a standard avatar head/body.
+3. Scaled to your intended default size.
+
+WHY THIS MATTERS: 
+The moment this script is saved or rezzed for the first time, 
+it automatically records the object's current size, child prim 
+positions, and attachment point transforms as the permanent 
+"Original" factory reset state.
+
+
+----------------------------------------------------------------
+STEP 2: INSERT THE SCRIPT & NOTECARD
+----------------------------------------------------------------
+1. Rez your finished hat on the ground (do not wear it yet).
+2. Right-click the hat and select Edit -> Content tab.
+3. Drag and drop the "Hat Fitter v2" script into the Contents.
+4. Drag and drop the "Hat Fitter Instructions" user notecard 
+   into the Contents (optional, for your customers).
+
+
+----------------------------------------------------------------
+STEP 3: VERIFY & SET PERMISSIONS
+----------------------------------------------------------------
+1. Left-click the hat to make sure the pop-up menu opens.
+2. In the Content tab, right-click the script -> Properties:
+   - Recommended Customer Permissions: No Modify / Copy / No Transfer
+     (or No Modify / No Copy / Transfer for gacha/no-copy items).
+3. Take the hat back into your inventory.
+
+
+----------------------------------------------------------------
+IMPORTANT TECHNICAL NOTES FOR CREATORS
+----------------------------------------------------------------
+* Root-Aligned Axes:
+  The X, Y, and Z scaling axes follow the ROOT PRIM'S rotation. 
+  Make sure your root prim is oriented cleanly (X = side-to-side, 
+  Y = front-to-back, Z = up-and-down) so the axis buttons match 
+  the user's view.
+
+* Linkset Data (LSD) Warning:
+  This script stores its "Original" and "User" presets inside the 
+  object's Linkset Data memory. 
+  - If you make major changes to your build AFTER dropping the 
+    script in (like adding/removing prims or changing the default 
+    size), delete the script, reset Linkset Data (or use the 
+    script's "Delete" button to wipe it), and drop a fresh copy 
+    of the script in so it records the updated layout.
+  - Note: Clicking "Delete" in the menu runs llLinksetDataReset(), 
+    which wipes ALL Linkset Data in the object. Do not combine 
+    this script with other scripts that rely on Linkset Data.
+
+* License Terms (MIT):
+  You are free to use, modify, and include this script in both 
+  free and commercial Second Life / OpenSimulator products. 
+  Please keep the author header comment at the top of the script.
+
+================================================================
+Script by Ida Diesel (2026)
+================================================================

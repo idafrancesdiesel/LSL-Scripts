@@ -1,0 +1,116 @@
+================================================================
+Resize Attachment v2 - USER INSTRUCTIONS
+================================================================
+
+Thank you for your purchase! This item includes an easy-to-use 
+resizer, positioner, and rotator script so you can get a perfect 
+fit on your head or avatar.
+
+IMPORTANT: Before making any changes, we recommend keeping an 
+unmodified backup copy of this item in your inventory.
+
+
+----------------------------------------------------------------
+HOW TO OPEN THE MENU
+----------------------------------------------------------------
+Wear the item, then left-click (touch) it anywhere to open the 
+pop-up menu. 
+
+(Note: The menu will automatically time out and close after 2 
+minutes of inactivity to prevent script lag. Simply click the 
+item again to reopen it.)
+
+
+----------------------------------------------------------------
+1. RESIZING YOUR ITEM
+----------------------------------------------------------------
+From the Main Menu:
+
+* Step Size (1%, 5%, 10%, 25%):
+  Select how much larger or smaller you want the item to change 
+  with each click.
+
+* Axis (Axis: XYZ):
+  Click this button to choose which direction to stretch or 
+  shrink:
+    - XYZ : Uniform resize (scales all directions evenly)
+    - X   : Width only
+    - Y   : Depth only (front-to-back)
+    - Z   : Height only (up-and-down)
+    - XY / XZ / YZ : Resize two directions at once
+
+* Grow / Shrink:
+  Click Grow to make the item larger, or Shrink to make it 
+  smaller using your selected Step Size and Axis.
+
+
+----------------------------------------------------------------
+2. ADJUSTING POSITION (NUDGER)
+----------------------------------------------------------------
+Click "Position" on the Main Menu to fine-tune placement:
+
+* Step Size (1mm, 5mm, 20mm):
+  Choose how far the item moves with each click.
+
+* X+ / X- : Move left or right
+* Y+ / Y- : Move forward or backward
+* Z+ / Z- : Move up or down
+* Back    : Return to the Main Menu
+
+
+----------------------------------------------------------------
+3. ADJUSTING ROTATION (TILT & TURN)
+----------------------------------------------------------------
+Click "Rotation" on the Main Menu to angle your item:
+
+* Step Size (1 deg, 5 deg, 15 deg):
+  Choose how many degrees the item turns with each click.
+
+* Rot X+ / Rot X- : Tilt side-to-side
+* Rot Y+ / Rot Y- : Tilt forward or backward
+* Rot Z+ / Rot Z- : Turn left or right
+* Back            : Return to the Main Menu
+
+
+----------------------------------------------------------------
+4. SAVING & RESTORING YOUR FIT
+----------------------------------------------------------------
+Click "Save / Load" on the Main Menu to manage your presets:
+
+* Save Settings:
+  Saves your current size, position, and rotation.
+
+* Restore Settings:
+  Snaps the item back to the last fit you saved.
+
+* Reset Original:
+  Restores the item back to its original factory size and 
+  placement.
+
+
+----------------------------------------------------------------
+5. DELETING THE SCRIPT (LAG-FREE WEAR)
+----------------------------------------------------------------
+Once you are completely happy with the fit, you can remove the 
+script to make the item 100% script-free:
+
+1. Click "Delete" on the Main Menu.
+2. Click "Yes, Delete" to confirm.
+
+Your item will keep all of your size, position, and rotation 
+adjustments. (Make sure you have a backup copy in your inventory 
+first, as this action cannot be undone!)
+
+
+----------------------------------------------------------------
+TROUBLESHOOTING & LIMITS
+----------------------------------------------------------------
+* Minimum Prim Size: 0.01m
+* Maximum Prim Size: 64.0m
+If a part of your item reaches the smallest or largest allowed 
+size in Second Life, it will stop scaling along that axis to 
+prevent distortion.
+
+================================================================
+Script by Ida Diesel (2026)
+================================================================
