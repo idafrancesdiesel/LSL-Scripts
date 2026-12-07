@@ -19,14 +19,14 @@ Designed primarily for attachments for example, hats and headwear, it features r
 
 ## Installation
 
-1. Rez your hat or attachment on the ground (or wear it).
+1. Rez your attachment on the ground (or wear it).
 2. Right-click the object and select **Edit**.
 3. Go to the **Content** tab.
 4. Click **New Script** (or drag and drop the `.lsl` file into the Contents folder).
 5. Open the script, paste the code, and click **Save**.
 6. *(Optional)* Set script permissions to **No Modify / Copy / No Transfer** (or your preferred creator permissions) before distributing to customers.
 
-> **Note:** On initial save/rez, the script automatically records the object's current size, child prim positions, and attachment transforms as the **Original** factory state. Ensure your hat is positioned and sized properly before dropping the script in for the first time.
+> **Note:** On initial save/rez, the script automatically records the object's current size, child prim positions, and attachment transforms as the **Original** factory state. Ensure your attachment is positioned and sized properly before dropping the script in for the first time.
 
 ---
 
@@ -58,11 +58,11 @@ Touch (left-click) the worn attachment to open the main dialog menu:
 * Click **Save / Load** from the main menu:
   * **Save Settings:** Saves your current custom size, position, and rotation.
   * **Restore Settings:** Reverts back to your last saved custom fit.
-  * **Reset Original:** Restores the hat to its original factory dimensions and placement.
+  * **Reset Original:** Restores the attachment to its original factory dimensions and placement.
 
 ### 5. Deleting the Script
 * Once you are happy with the fit, click **Delete** -> **Yes, Delete**.
-* The script will clean up its saved memory and remove itself from the object, leaving your hat 100% script-free. *(Tip: Make a backup copy of your hat in your inventory before deleting the script!)*
+* The script will clean up its saved memory and remove itself from the object, leaving your attachment 100% script-free. *(Tip: Make a backup copy of your attachment in your inventory before deleting the script!)*
 
 ---
 
