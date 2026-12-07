@@ -11,18 +11,16 @@ string gAxis = "XYZ";       // Default scale axis
 float gPosStep = 0.005;     // Default position step: 5mm (0.005m)
 float gRotStep = 2.0;       // Default rotation step: 2 degrees
 
+vector gScale = <1.0, 1.0, 1.0>; // Cumulative scale relative to "orig" snapshot
+
 float MIN_SIZE = 0.01;
 float MAX_SIZE = 64.0;
 
-vector ClampScale(vector s)
+integer IsOutOfBounds(vector s)
 {
-    if (s.x < MIN_SIZE) s.x = MIN_SIZE;
-    else if (s.x > MAX_SIZE) s.x = MAX_SIZE;
-    if (s.y < MIN_SIZE) s.y = MIN_SIZE;
-    else if (s.y > MAX_SIZE) s.y = MAX_SIZE;
-    if (s.z < MIN_SIZE) s.z = MIN_SIZE;
-    else if (s.z > MAX_SIZE) s.z = MAX_SIZE;
-    return s;
+    return (s.x < MIN_SIZE || s.x > MAX_SIZE ||
+            s.y < MIN_SIZE || s.y > MAX_SIZE ||
+            s.z < MIN_SIZE || s.z > MAX_SIZE);
 }
 
 string FormatFloat2(float val)
@@ -38,13 +36,14 @@ string FormatVector2(vector v)
     return "<" + FormatFloat2(v.x) + ", " + FormatFloat2(v.y) + ", " + FormatFloat2(v.z) + ">";
 }
 
-// Saves current size, local positions, and attachment position/rotation to persistent Linkset Data
+// Saves current size, local positions, scale multiplier, and attachment pos/rot to Linkset Data
 SaveStateToLSD(string prefix)
 {
     integer count = llGetNumberOfPrims();
     llLinksetDataWrite(prefix + "_count", (string)count);
     llLinksetDataWrite(prefix + "_rootPos", (string)llGetLocalPos());
     llLinksetDataWrite(prefix + "_rootRot", (string)llGetLocalRot());
+    llLinksetDataWrite(prefix + "_scale", (string)gScale);
     
     integer i;
     for (i = 1; i <= count; i++)
@@ -59,6 +58,18 @@ SaveStateToLSD(string prefix)
 integer HasSavedState(string prefix)
 {
     return (llLinksetDataRead(prefix + "_count") != "");
+}
+
+// Recalculates cumulative gScale by comparing current or saved root size against "orig"
+vector ComputeScaleFromOrig(string prefix)
+{
+    vector origRoot = (vector)llLinksetDataRead("orig_s_1");
+    vector targetRoot = (vector)llLinksetDataRead(prefix + "_s_1");
+    if (origRoot.x == 0.0 || origRoot.y == 0.0 || origRoot.z == 0.0 || targetRoot == ZERO_VECTOR)
+    {
+        return <1.0, 1.0, 1.0>;
+    }
+    return <targetRoot.x / origRoot.x, targetRoot.y / origRoot.y, targetRoot.z / origRoot.z>;
 }
 
 RestoreStateFromLSD(string prefix)
@@ -106,6 +117,93 @@ RestoreStateFromLSD(string prefix)
     {
         llSetLinkPrimitiveParamsFast(1, batch);
     }
+    
+    if (prefix == "orig")
+    {
+        gScale = <1.0, 1.0, 1.0>;
+    }
+    else
+    {
+        string savedScaleStr = llLinksetDataRead(prefix + "_scale");
+        if (savedScaleStr != "") gScale = (vector)savedScaleStr;
+        else gScale = ComputeScaleFromOrig(prefix);
+    }
+}
+
+// Applies exact target cumulative scale directly from the "orig" Linkset Data snapshot (zero drift)
+integer ApplyCumulativeScale(vector targetScale)
+{
+    if (!HasSavedState("orig"))
+    {
+        SaveStateToLSD("orig");
+    }
+    
+    if (targetScale.x <= 0.0 || targetScale.y <= 0.0 || targetScale.z <= 0.0)
+    {
+        llOwnerSay("Scale limit reached.");
+        return FALSE;
+    }
+    
+    integer count = llGetNumberOfPrims();
+    list batch = [];
+    integer i;
+    
+    for (i = 1; i <= count; i++)
+    {
+        vector origSize = (vector)llLinksetDataRead("orig_s_" + (string)i);
+        vector origPos  = (vector)llLinksetDataRead("orig_p_" + (string)i);
+        rotation origRot = (rotation)llLinksetDataRead("orig_r_" + (string)i);
+        
+        if (origSize == ZERO_VECTOR)
+        {
+            list params = llGetLinkPrimitiveParams(i, [PRIM_SIZE, PRIM_POS_LOCAL, PRIM_ROT_LOCAL]);
+            origSize = llList2Vector(params, 0);
+            origPos  = llList2Vector(params, 1);
+            origRot  = llList2Rot(params, 2);
+        }
+        
+        if (i == 1)
+        {
+            vector nextRootSize = <origSize.x * targetScale.x, origSize.y * targetScale.y, origSize.z * targetScale.z>;
+            if (IsOutOfBounds(nextRootSize))
+            {
+                llOwnerSay("Scale limit reached (" + (string)MIN_SIZE + "m - " + (string)MAX_SIZE + "m).");
+                return FALSE;
+            }
+            batch += [PRIM_SIZE, nextRootSize];
+        }
+        else
+        {
+            // Map root cumulative scale onto the child prim's original local orientation
+            vector xAxis = <1.0, 0.0, 0.0> / origRot;
+            vector yAxis = <0.0, 1.0, 0.0> / origRot;
+            vector zAxis = <0.0, 0.0, 1.0> / origRot;
+            
+            float sx = llVecMag(<xAxis.x * targetScale.x, xAxis.y * targetScale.y, xAxis.z * targetScale.z>);
+            float sy = llVecMag(<yAxis.x * targetScale.x, yAxis.y * targetScale.y, yAxis.z * targetScale.z>);
+            float sz = llVecMag(<zAxis.x * targetScale.x, zAxis.y * targetScale.y, zAxis.z * targetScale.z>);
+            
+            vector nextSize = <origSize.x * sx, origSize.y * sy, origSize.z * sz>;
+            if (IsOutOfBounds(nextSize))
+            {
+                llOwnerSay("Scale limit reached on child prim (" + (string)MIN_SIZE + "m - " + (string)MAX_SIZE + "m).");
+                return FALSE;
+            }
+            
+            vector nextPos = <origPos.x * targetScale.x, origPos.y * targetScale.y, origPos.z * targetScale.z>;
+            
+            batch += [
+                PRIM_LINK_TARGET, i,
+                PRIM_SIZE, nextSize,
+                PRIM_POS_LOCAL, nextPos
+            ];
+        }
+    }
+    
+    llSetLinkPrimitiveParamsFast(1, batch);
+    gScale = targetScale;
+    llLinksetDataWrite("cur_scale", (string)gScale);
+    return TRUE;
 }
 
 ShowMainMenu(key id)
@@ -119,9 +217,11 @@ ShowMainMenu(key id)
     string savedStatus = "None";
     if (HasSavedState("user")) savedStatus = "Saved";
     
-    string info = "Resize Attachment v2 (Prims: " + (string)llGetNumberOfPrims() + ")\n"
-                + "Axis: [" + gAxis + "] | Step: [" + pct + "] | Settings: [" + savedStatus + "]\n"
-                + "Size: " + FormatVector2(llGetScale());
+    string info = "Resize Attachment v2.2 (Prims: " + (string)llGetNumberOfPrims() + ")
+"
+                + "Axis: [" + gAxis + "] | Step: [" + pct + "] | Settings: [" + savedStatus + "]
+"
+                + "Scale: " + FormatVector2(gScale) + " | Size: " + FormatVector2(llGetScale());
     
     list buttons = [
         "1%", "5%", "10%",
@@ -146,7 +246,8 @@ ShowAxisMenu(key id)
         "XYZ", "Back", "Close"
     ];
     
-    llDialog(id, "Select Root-Aligned Axis/Axes to Resize:\n(X = Width, Y = Depth, Z = Height)", buttons, gChannel);
+    llDialog(id, "Select Root-Aligned Axis/Axes to Resize:
+(X = Width, Y = Depth, Z = Height)", buttons, gChannel);
 }
 
 ShowPosMenu(key id)
@@ -157,7 +258,8 @@ ShowPosMenu(key id)
     llSetTimerEvent(120.0);
     
     string mm = (string)llRound(gPosStep * 1000) + "mm";
-    string info = "Position Nudger (Step: " + mm + ")\n"
+    string info = "Position Nudger (Step: " + mm + ")
+"
                 + "Local Pos: " + (string)llGetLocalPos();
     
     list buttons = [
@@ -178,8 +280,9 @@ ShowRotMenu(key id)
     llSetTimerEvent(120.0);
     
     string deg = (string)llRound(gRotStep) + " deg";
-    string info = "Rotation Nudger (Step: " + deg + ")\n"
-                + "Tilt or turn your hat on its local axes:";
+    string info = "Rotation Nudger (Step: " + deg + ")
+"
+                + "Tilt or turn your attachment on its local axes:";
     
     list buttons = [
         "1 deg", "5 deg", "15 deg",
@@ -198,14 +301,19 @@ ShowSaveLoadMenu(key id)
     gListenHandle = llListen(gChannel, "", id, "");
     llSetTimerEvent(120.0);
     
-    string info = "Save & Restore (Persistent Linkset Data)\n"
-                + "• Save Settings: Stores your current fit.\n"
-                + "• Restore Settings: Snaps back to your saved fit.\n"
-                + "• Reset Original: Restores the hat's initial factory fit.";
+    string info = "Save & Restore (Persistent Linkset Data)
+"
+                + "• Save Settings: Stores your current fit.
+"
+                + "• Restore Settings: Snaps back to your saved fit.
+"
+                + "• Reset Axis Size: Resets selected [" + gAxis + "] axis/axes to 1.00.
+"
+                + "• Reset Original: Restores initial factory size, pos & rot.";
     
     list buttons = [
-        "Save Settings", "Restore Settings", "Reset Original",
-        "Back", "Close"
+        "Save Settings", "Restore Settings", "Reset Axis Size",
+        "Reset Original", "Back", "Close"
     ];
     
     llDialog(id, info, buttons, gChannel);
@@ -218,8 +326,10 @@ ShowDeleteConfirm(key id)
     gListenHandle = llListen(gChannel, "", id, "");
     llSetTimerEvent(120.0);
     
-    string info = "Permanently delete the resizer script?\n\n"
-                + "(Your hat keeps its current size, position, and rotation, and becomes 100% script-free.)";
+    string info = "Permanently delete the resizer script?
+
+"
+                + "(Your attachment keeps its current size, position, and rotation, and becomes 100% script-free.)";
     
     list buttons = [
         "Yes, Delete", "No, Cancel"
@@ -228,55 +338,36 @@ ShowDeleteConfirm(key id)
     llDialog(id, info, buttons, gChannel);
 }
 
-// Root-Aligned Scaling Engine: scales child prims along the ROOT prim's X/Y/Z axes, even if rotated
+// Steps cumulative scale multiplier and applies directly from "orig" snapshot
 ApplyResize(float direction)
 {
-    float factor = 1.0 + (gStep * direction);
-    vector mult = <1.0, 1.0, 1.0>;
+    float delta = gStep * direction;
+    vector targetScale = gScale;
     
-    if (llSubStringIndex(gAxis, "X") != -1) mult.x = factor;
-    if (llSubStringIndex(gAxis, "Y") != -1) mult.y = factor;
-    if (llSubStringIndex(gAxis, "Z") != -1) mult.z = factor;
+    if (llSubStringIndex(gAxis, "X") != -1) targetScale.x += delta;
+    if (llSubStringIndex(gAxis, "Y") != -1) targetScale.y += delta;
+    if (llSubStringIndex(gAxis, "Z") != -1) targetScale.z += delta;
     
-    integer count = llGetNumberOfPrims();
-    list batch = [];
-    integer i;
+    // Round to 4 decimal places to prevent floating-point residue from repeated clicks
+    targetScale.x = (float)llRound(targetScale.x * 10000.0) / 10000.0;
+    targetScale.y = (float)llRound(targetScale.y * 10000.0) / 10000.0;
+    targetScale.z = (float)llRound(targetScale.z * 10000.0) / 10000.0;
     
-    for (i = 1; i <= count; i++)
+    ApplyCumulativeScale(targetScale);
+}
+
+// Resets only the currently selected axis/axes back to 1.00 relative to "orig"
+ResetSelectedAxesSize()
+{
+    vector targetScale = gScale;
+    if (llSubStringIndex(gAxis, "X") != -1) targetScale.x = 1.0;
+    if (llSubStringIndex(gAxis, "Y") != -1) targetScale.y = 1.0;
+    if (llSubStringIndex(gAxis, "Z") != -1) targetScale.z = 1.0;
+    
+    if (ApplyCumulativeScale(targetScale))
     {
-        list params = llGetLinkPrimitiveParams(i, [PRIM_SIZE, PRIM_POS_LOCAL, PRIM_ROT_LOCAL]);
-        vector curSize = llList2Vector(params, 0);
-        vector curPos  = llList2Vector(params, 1);
-        rotation localRot = llList2Rot(params, 2);
-        
-        if (i == 1)
-        {
-            vector nextRootSize = ClampScale(<curSize.x * mult.x, curSize.y * mult.y, curSize.z * mult.z>);
-            batch += [PRIM_SIZE, nextRootSize];
-        }
-        else
-        {
-            // Map root scale multipliers onto the rotated child prim's local axes
-            vector xAxis = <1.0, 0.0, 0.0> / localRot;
-            vector yAxis = <0.0, 1.0, 0.0> / localRot;
-            vector zAxis = <0.0, 0.0, 1.0> / localRot;
-            
-            float sx = llVecMag(<xAxis.x * mult.x, xAxis.y * mult.y, xAxis.z * mult.z>);
-            float sy = llVecMag(<yAxis.x * mult.x, yAxis.y * mult.y, yAxis.z * mult.z>);
-            float sz = llVecMag(<zAxis.x * mult.x, zAxis.y * mult.y, zAxis.z * mult.z>);
-            
-            vector nextSize = ClampScale(<curSize.x * sx, curSize.y * sy, curSize.z * sz>);
-            vector nextPos  = <curPos.x * mult.x, curPos.y * mult.y, curPos.z * mult.z>;
-            
-            batch += [
-                PRIM_LINK_TARGET, i,
-                PRIM_SIZE, nextSize,
-                PRIM_POS_LOCAL, nextPos
-            ];
-        }
+        llOwnerSay("Reset [" + gAxis + "] axis/axes to original size (1.00).");
     }
-    
-    llSetLinkPrimitiveParamsFast(1, batch);
 }
 
 ApplyNudge(vector offset)
@@ -298,7 +389,29 @@ default
     {
         if (!HasSavedState("orig"))
         {
+            gScale = <1.0, 1.0, 1.0>;
             SaveStateToLSD("orig");
+        }
+        else
+        {
+            string curScaleStr = llLinksetDataRead("cur_scale");
+            if (curScaleStr != "")
+            {
+                gScale = (vector)curScaleStr;
+            }
+            else
+            {
+                vector origRoot = (vector)llLinksetDataRead("orig_s_1");
+                vector curRoot  = llGetScale();
+                if (origRoot.x > 0.0 && origRoot.y > 0.0 && origRoot.z > 0.0)
+                {
+                    gScale = <
+                        (float)llRound((curRoot.x / origRoot.x) * 10000.0) / 10000.0,
+                        (float)llRound((curRoot.y / origRoot.y) * 10000.0) / 10000.0,
+                        (float)llRound((curRoot.z / origRoot.z) * 10000.0) / 10000.0
+                    >;
+                }
+            }
         }
     }
 
@@ -330,7 +443,6 @@ default
         }
         else if (msg == "Yes, Delete")
         {
-            // Clean up Linkset Data before removing script so no leftover data remains
             llLinksetDataReset();
             llOwnerSay("Resizer script and temporary data deleted.");
             llRemoveInventory(llGetScriptName());
@@ -350,11 +462,18 @@ default
         else if (msg == "Restore Settings")
         {
             RestoreStateFromLSD("user");
+            llLinksetDataWrite("cur_scale", (string)gScale);
+            ShowSaveLoadMenu(id);
+        }
+        else if (msg == "Reset Axis Size")
+        {
+            ResetSelectedAxesSize();
             ShowSaveLoadMenu(id);
         }
         else if (msg == "Reset Original")
         {
             RestoreStateFromLSD("orig");
+            llLinksetDataWrite("cur_scale", (string)gScale);
             ShowSaveLoadMenu(id);
         }
         
