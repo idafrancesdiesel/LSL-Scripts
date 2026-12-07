@@ -2,7 +2,7 @@
 
 A lightweight, single-script Linden Scripting Language (LSL) tool for Second Life and OpenSimulator that lets users resize, position, and rotate single-prim or multi-prim (linkset) attachments. 
 
-Designed primarily for hats and headwear, it features root-aligned non-uniform scaling, persistent Linkset Data (LSD) save states, and a self-deleting script option for lag-free wear.
+Designed primarily for attachments for example, hats and headwear, it features root-aligned non-uniform scaling, persistent Linkset Data (LSD) save states, and a self-deleting script option for lag-free wear.
 
 ---
 
