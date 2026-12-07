@@ -1,4 +1,4 @@
-# Hat Fitter v2 (LSL Resizer, Positioner & Rotator)
+# Resize Attachment v2 (LSL Resizer, Positioner & Rotator)
 
 A lightweight, single-script Linden Scripting Language (LSL) tool for Second Life and OpenSimulator that lets users resize, position, and rotate single-prim or multi-prim (linkset) attachments. 
 
