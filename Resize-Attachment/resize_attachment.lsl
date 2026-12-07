@@ -1,4 +1,4 @@
-// Upgraded Hat Resizer, Positioner & Rotator (Single-Prim & Linkset Ready)
+// Avatar attachment Resizer, Positioner & Rotator (Single-Prim & Linkset Ready)
 // Features: Root-Aligned XYZ Scaling, Linkset Data Save/Restore, Batched Updates, Pos/Rot Nudging
 //Ida Diesel 2026
 //Please do not remove this header
@@ -119,7 +119,7 @@ ShowMainMenu(key id)
     string savedStatus = "None";
     if (HasSavedState("user")) savedStatus = "Saved";
     
-    string info = "Hat Fitter v2 (Prims: " + (string)llGetNumberOfPrims() + ")\n"
+    string info = "Resize Attachment v2 (Prims: " + (string)llGetNumberOfPrims() + ")\n"
                 + "Axis: [" + gAxis + "] | Step: [" + pct + "] | Settings: [" + savedStatus + "]\n"
                 + "Size: " + FormatVector2(llGetScale());
     
