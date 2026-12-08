@@ -1,7 +1,7 @@
 // Avatar attachment Resizer, Positioner & Rotator (Single-Prim & Linkset Ready)
 // Features: Root-Aligned XYZ Scaling, Linkset Data Save/Restore, Batched Updates, Pos/Rot Nudging
-//Ida Diesel 2026
-//Please do not remove this header
+// Ida Diesel 2026
+// Please do not remove this header
 
 integer gChannel;
 integer gListenHandle;
