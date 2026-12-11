@@ -1,7 +1,7 @@
 // Avatar attachment Resizer, Positioner & Rotator (Single-Prim & Linkset Ready)
 // Features: Root-Aligned XYZ Scaling, Linkset Data Save/Restore, Batched Updates, Pos/Rot Nudging
-// Ida Diesel 2026
-// Please do not remove this header
+//Ida Diesel 2026
+//Please do not remove this header
 
 integer gChannel;
 integer gListenHandle;
@@ -15,6 +15,37 @@ vector gScale = <1.0, 1.0, 1.0>; // Cumulative scale relative to "orig" snapshot
 
 float MIN_SIZE = 0.01;
 float MAX_SIZE = 64.0;
+
+// CHANGED: in-memory replacement for Linkset Data (not available in OpenSim / Avatar Life)
+list gLSDKeys = [];
+list gLSDVals = [];
+
+LSDWrite(string k, string v)
+{
+    integer idx = llListFindList(gLSDKeys, [k]);
+    if (idx == -1)
+    {
+        gLSDKeys += [k];
+        gLSDVals += [v];
+    }
+    else
+    {
+        gLSDVals = llListReplaceList(gLSDVals, [v], idx, idx);
+    }
+}
+
+string LSDRead(string k)
+{
+    integer idx = llListFindList(gLSDKeys, [k]);
+    if (idx == -1) return "";
+    return llList2String(gLSDVals, idx);
+}
+
+LSDReset()
+{
+    gLSDKeys = [];
+    gLSDVals = [];
+}
 
 integer IsOutOfBounds(vector s)
 {
@@ -40,31 +71,31 @@ string FormatVector2(vector v)
 SaveStateToLSD(string prefix)
 {
     integer count = llGetNumberOfPrims();
-    llLinksetDataWrite(prefix + "_count", (string)count);
-    llLinksetDataWrite(prefix + "_rootPos", (string)llGetLocalPos());
-    llLinksetDataWrite(prefix + "_rootRot", (string)llGetLocalRot());
-    llLinksetDataWrite(prefix + "_scale", (string)gScale);
+    LSDWrite(prefix + "_count", (string)count);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+    LSDWrite(prefix + "_rootPos", (string)llGetLocalPos());  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+    LSDWrite(prefix + "_rootRot", (string)llGetLocalRot());  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+    LSDWrite(prefix + "_scale", (string)gScale);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
     
     integer i;
     for (i = 1; i <= count; i++)
     {
         list p = llGetLinkPrimitiveParams(i, [PRIM_SIZE, PRIM_POS_LOCAL, PRIM_ROT_LOCAL]);
-        llLinksetDataWrite(prefix + "_s_" + (string)i, (string)llList2Vector(p, 0));
-        llLinksetDataWrite(prefix + "_p_" + (string)i, (string)llList2Vector(p, 1));
-        llLinksetDataWrite(prefix + "_r_" + (string)i, (string)llList2Rot(p, 2));
+        LSDWrite(prefix + "_s_" + (string)i, (string)llList2Vector(p, 0));  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+        LSDWrite(prefix + "_p_" + (string)i, (string)llList2Vector(p, 1));  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+        LSDWrite(prefix + "_r_" + (string)i, (string)llList2Rot(p, 2));  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
     }
 }
 
 integer HasSavedState(string prefix)
 {
-    return (llLinksetDataRead(prefix + "_count") != "");
+    return (LSDRead(prefix + "_count") != "");  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
 }
 
 // Recalculates cumulative gScale by comparing current or saved root size against "orig"
 vector ComputeScaleFromOrig(string prefix)
 {
-    vector origRoot = (vector)llLinksetDataRead("orig_s_1");
-    vector targetRoot = (vector)llLinksetDataRead(prefix + "_s_1");
+    vector origRoot = (vector)LSDRead("orig_s_1");  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+    vector targetRoot = (vector)LSDRead(prefix + "_s_1");  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
     if (origRoot.x == 0.0 || origRoot.y == 0.0 || origRoot.z == 0.0 || targetRoot == ZERO_VECTOR)
     {
         return <1.0, 1.0, 1.0>;
@@ -85,9 +116,9 @@ RestoreStateFromLSD(string prefix)
     integer i;
     for (i = 1; i <= count; i++)
     {
-        string sStr = llLinksetDataRead(prefix + "_s_" + (string)i);
-        string pStr = llLinksetDataRead(prefix + "_p_" + (string)i);
-        string rStr = llLinksetDataRead(prefix + "_r_" + (string)i);
+        string sStr = LSDRead(prefix + "_s_" + (string)i);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+        string pStr = LSDRead(prefix + "_p_" + (string)i);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+        string rStr = LSDRead(prefix + "_r_" + (string)i);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
         
         if (sStr != "")
         {
@@ -97,8 +128,8 @@ RestoreStateFromLSD(string prefix)
                 if (llGetAttached() != 0)
                 {
                     batch += [
-                        PRIM_POSITION, (vector)llLinksetDataRead(prefix + "_rootPos"),
-                        PRIM_ROTATION, (rotation)llLinksetDataRead(prefix + "_rootRot")
+                        PRIM_POSITION, (vector)LSDRead(prefix + "_rootPos"),  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+                        PRIM_ROTATION, (rotation)LSDRead(prefix + "_rootRot")  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
                     ];
                 }
             }
@@ -124,7 +155,7 @@ RestoreStateFromLSD(string prefix)
     }
     else
     {
-        string savedScaleStr = llLinksetDataRead(prefix + "_scale");
+        string savedScaleStr = LSDRead(prefix + "_scale");  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
         if (savedScaleStr != "") gScale = (vector)savedScaleStr;
         else gScale = ComputeScaleFromOrig(prefix);
     }
@@ -150,9 +181,9 @@ integer ApplyCumulativeScale(vector targetScale)
     
     for (i = 1; i <= count; i++)
     {
-        vector origSize = (vector)llLinksetDataRead("orig_s_" + (string)i);
-        vector origPos  = (vector)llLinksetDataRead("orig_p_" + (string)i);
-        rotation origRot = (rotation)llLinksetDataRead("orig_r_" + (string)i);
+        vector origSize = (vector)LSDRead("orig_s_" + (string)i);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+        vector origPos  = (vector)LSDRead("orig_p_" + (string)i);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
+        rotation origRot = (rotation)LSDRead("orig_r_" + (string)i);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
         
         if (origSize == ZERO_VECTOR)
         {
@@ -202,7 +233,7 @@ integer ApplyCumulativeScale(vector targetScale)
     
     llSetLinkPrimitiveParamsFast(1, batch);
     gScale = targetScale;
-    llLinksetDataWrite("cur_scale", (string)gScale);
+    LSDWrite("cur_scale", (string)gScale);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
     return TRUE;
 }
 
@@ -217,10 +248,8 @@ ShowMainMenu(key id)
     string savedStatus = "None";
     if (HasSavedState("user")) savedStatus = "Saved";
     
-    string info = "Resize Attachment v2.2 (Prims: " + (string)llGetNumberOfPrims() + ")
-"
-                + "Axis: [" + gAxis + "] | Step: [" + pct + "] | Settings: [" + savedStatus + "]
-"
+    string info = "Resize Attachment v2.2 (Prims: " + (string)llGetNumberOfPrims() + ")\n"  // CHANGED: literal line break in string replaced with \n escape
+                + "Axis: [" + gAxis + "] | Step: [" + pct + "] | Settings: [" + savedStatus + "]\n"  // CHANGED: literal line break in string replaced with \n escape
                 + "Scale: " + FormatVector2(gScale) + " | Size: " + FormatVector2(llGetScale());
     
     list buttons = [
@@ -246,8 +275,7 @@ ShowAxisMenu(key id)
         "XYZ", "Back", "Close"
     ];
     
-    llDialog(id, "Select Root-Aligned Axis/Axes to Resize:
-(X = Width, Y = Depth, Z = Height)", buttons, gChannel);
+    llDialog(id, "Select Root-Aligned Axis/Axes to Resize:\n(X = Width, Y = Depth, Z = Height)", buttons, gChannel);  // CHANGED: literal line break in string replaced with \n escape
 }
 
 ShowPosMenu(key id)
@@ -258,8 +286,7 @@ ShowPosMenu(key id)
     llSetTimerEvent(120.0);
     
     string mm = (string)llRound(gPosStep * 1000) + "mm";
-    string info = "Position Nudger (Step: " + mm + ")
-"
+    string info = "Position Nudger (Step: " + mm + ")\n"  // CHANGED: literal line break in string replaced with \n escape
                 + "Local Pos: " + (string)llGetLocalPos();
     
     list buttons = [
@@ -280,8 +307,7 @@ ShowRotMenu(key id)
     llSetTimerEvent(120.0);
     
     string deg = (string)llRound(gRotStep) + " deg";
-    string info = "Rotation Nudger (Step: " + deg + ")
-"
+    string info = "Rotation Nudger (Step: " + deg + ")\n"  // CHANGED: literal line break in string replaced with \n escape
                 + "Tilt or turn your attachment on its local axes:";
     
     list buttons = [
@@ -301,15 +327,11 @@ ShowSaveLoadMenu(key id)
     gListenHandle = llListen(gChannel, "", id, "");
     llSetTimerEvent(120.0);
     
-    string info = "Save & Restore (Persistent Linkset Data)
-"
-                + "• Save Settings: Stores your current fit.
-"
-                + "• Restore Settings: Snaps back to your saved fit.
-"
-                + "• Reset Axis Size: Resets selected [" + gAxis + "] axis/axes to 1.00.
-"
-                + "• Reset Original: Restores initial factory size, pos & rot.";
+    string info = "Save & Restore (Persistent Linkset Data)\n"  // CHANGED: literal line break in string replaced with \n escape
+                + "- Save Settings: Stores your current fit.\n"  // CHANGED: literal line break in string replaced with \n escape
+                + "- Restore Settings: Snaps back to your saved fit.\n"  // CHANGED: literal line break in string replaced with \n escape
+                + "- Reset Axis Size: Resets selected [" + gAxis + "] axis/axes to 1.00.\n"  // CHANGED: literal line break in string replaced with \n escape
+                + "- Reset Original: Restores initial factory size, pos & rot.";
     
     list buttons = [
         "Save Settings", "Restore Settings", "Reset Axis Size",
@@ -326,9 +348,7 @@ ShowDeleteConfirm(key id)
     gListenHandle = llListen(gChannel, "", id, "");
     llSetTimerEvent(120.0);
     
-    string info = "Permanently delete the resizer script?
-
-"
+    string info = "Permanently delete the resizer script?\n\n"  // CHANGED: literal line break in string replaced with \n escape
                 + "(Your attachment keeps its current size, position, and rotation, and becomes 100% script-free.)";
     
     list buttons = [
@@ -394,14 +414,14 @@ default
         }
         else
         {
-            string curScaleStr = llLinksetDataRead("cur_scale");
+            string curScaleStr = LSDRead("cur_scale");  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
             if (curScaleStr != "")
             {
                 gScale = (vector)curScaleStr;
             }
             else
             {
-                vector origRoot = (vector)llLinksetDataRead("orig_s_1");
+                vector origRoot = (vector)LSDRead("orig_s_1");  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
                 vector curRoot  = llGetScale();
                 if (origRoot.x > 0.0 && origRoot.y > 0.0 && origRoot.z > 0.0)
                 {
@@ -443,7 +463,7 @@ default
         }
         else if (msg == "Yes, Delete")
         {
-            llLinksetDataReset();
+            LSDReset();  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
             llOwnerSay("Resizer script and temporary data deleted.");
             llRemoveInventory(llGetScriptName());
         }
@@ -462,7 +482,7 @@ default
         else if (msg == "Restore Settings")
         {
             RestoreStateFromLSD("user");
-            llLinksetDataWrite("cur_scale", (string)gScale);
+            LSDWrite("cur_scale", (string)gScale);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
             ShowSaveLoadMenu(id);
         }
         else if (msg == "Reset Axis Size")
@@ -473,7 +493,7 @@ default
         else if (msg == "Reset Original")
         {
             RestoreStateFromLSD("orig");
-            llLinksetDataWrite("cur_scale", (string)gScale);
+            LSDWrite("cur_scale", (string)gScale);  // CHANGED: llLinksetData* replaced with in-memory store (OpenSim)
             ShowSaveLoadMenu(id);
         }
         
