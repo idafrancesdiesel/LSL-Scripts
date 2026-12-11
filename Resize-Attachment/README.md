@@ -1,6 +1,6 @@
 # Resize Attachment v2 (LSL Resizer, Positioner & Rotator)
 
-A lightweight, single-script Linden Scripting Language (LSL) tool for Second Life and OpenSimulator that lets users resize, position, and rotate single-prim or multi-prim (linkset) attachments. 
+A lightweight, single-script Linden Scripting Language (LSL) tool, one for Second Life and one for OpenSimulator that lets users resize, position, and rotate single-prim or multi-prim (linkset) attachments. 
 
 Designed primarily for attachments for example, hats and headwear, it features root-aligned non-uniform scaling, persistent Linkset Data (LSD) save states, and a self-deleting script option for lag-free wear.
 
